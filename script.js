@@ -48,11 +48,22 @@ if (menuToggle && mobileMenu) {
             menuToggle.focus();
         }
     });
+
+    window.addEventListener("resize", () => {
+        if (
+            window.innerWidth > 900 &&
+            menuToggle.getAttribute("aria-expanded") === "true"
+        ) {
+            setMenuOpen(false);
+        }
+    });
 }
 
 
 // 2. DARK MODE / LIGHT MODE
 if (themeToggle) {
+    const themeIcon = themeToggle.querySelector("i");
+    const themeLabel = themeToggle.querySelector("span");
     let savedTheme = null;
 
     try {
@@ -80,9 +91,14 @@ if (themeToggle) {
             isLight ? "Switch to dark mode" : "Switch to light mode"
         );
 
-        themeToggle.innerHTML = isLight
-            ? '<i class="fa-solid fa-moon" aria-hidden="true"></i><span>Dark</span>'
-            : '<i class="fa-solid fa-sun" aria-hidden="true"></i><span>Light</span>';
+        if (themeIcon) {
+            themeIcon.classList.toggle("fa-moon", isLight);
+            themeIcon.classList.toggle("fa-sun", !isLight);
+        }
+
+        if (themeLabel) {
+            themeLabel.textContent = isLight ? "Dark" : "Light";
+        }
     }
 
     // Apply saved theme
@@ -102,6 +118,49 @@ if (themeToggle) {
             );
         } catch (error) {
             console.warn("Theme preference could not be saved.");
+        }
+    });
+}
+
+// 3. WEB3FORMS SUBMISSION FEEDBACK
+const contactForm = document.querySelector("#form");
+
+if (contactForm) {
+    const submitButton = contactForm.querySelector('button[type="submit"]');
+    const formStatus = contactForm.querySelector(".form-status");
+
+    contactForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        if (!submitButton) {
+            console.error("Contact form submit button was not found.");
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Sending...";
+        if (formStatus) formStatus.textContent = "Sending...";
+
+        try {
+            const response = await fetch(contactForm.action, {
+                method: contactForm.method,
+                body: new FormData(contactForm),
+                headers: { Accept: "application/json" }
+            });
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || "Web3Forms submission failed.");
+            }
+
+            submitButton.textContent = "Sent!";
+            if (formStatus) formStatus.textContent = "Sent!";
+        } catch (error) {
+            console.error("Contact form submission failed:", error);
+            submitButton.textContent = "Try Again";
+            if (formStatus) formStatus.textContent = "Try Again";
+        } finally {
+            submitButton.disabled = false;
         }
     });
 }
