@@ -185,20 +185,15 @@ if ("IntersectionObserver" in window && revealElements.length > 0) {
 // 5. NUUR AI CHAT
 // Set window.NUUR_CHAT_API_BASE_URL before this script on hosted frontends.
 const DEPLOYED_API_BASE_URL = ""; // Set the Render/Railway API URL before publishing.
-const IS_LOCAL =
-    window.location.hostname === "127.0.0.1" ||
-    window.location.hostname === "localhost";
 const configuredApiBaseUrl =
     typeof window.NUUR_CHAT_API_BASE_URL === "string" &&
     window.NUUR_CHAT_API_BASE_URL.trim()
         ? window.NUUR_CHAT_API_BASE_URL.trim()
         : DEPLOYED_API_BASE_URL;
-const API_BASE_URL =
-    configuredApiBaseUrl
-        ? configuredApiBaseUrl.trim().replace(/\/+$/, "")
-        : IS_LOCAL
-            ? "http://localhost:3000"
-            : "";
+const API_BASE_URL = configuredApiBaseUrl &&
+    !/your[-_\s]*(?:backend|server)(?:[-_\s]*(?:name|url|host))?/i.test(configuredApiBaseUrl)
+    ? configuredApiBaseUrl.trim().replace(/\/+$/, "")
+    : "";
 const aiChatLaunch = document.querySelector("#ai-chat-launch");
 const aiChatPanel = document.querySelector("#ai-chat-panel");
 const aiChatClose = document.querySelector("#ai-chat-close");
@@ -228,55 +223,67 @@ function appendChatMessage(role, text, label) {
 
 function getLocalChatAnswer(message) {
     const question = message.toLowerCase();
-    const asksAmharic = /\b(in|answer|reply|respond|use)\b.{0,30}\bamharic\b/i.test(message);
-    const asksAfaanOromoo = /\b(in|answer|reply|respond|use)\b.{0,30}\b(afaan oromoo|oromo)\b/i.test(message);
-    const language = /[\u1200-\u137f]/u.test(message) || asksAmharic
-        ? "am"
-        : asksAfaanOromoo || /\b(maal|maali|maaliif|maaltu|eenyu|akkam|akkamitti|eessa|eessatti|yoom|hojii|tajaajila|tajaajilli|barnoota|barachuu|barataa|leenjii|naaf|maaloo|mee)\b/i.test(message)
-            ? "om"
-            : "en";
-    const containsAny = (terms) => terms.some((term) => question.includes(term));
-    let intent = "default";
+    const explicitLanguage = message.match(
+        /\b(?:(?:answer|reply|respond|speak|use)(?:\s+to\s+me)?\s+in\s+|in\s+)(english|amharic|afaan oromoo|oromo)\b/i
+    )?.[1]?.toLowerCase();
+    const isAfaanOromoo = /\b(?:maal(?:i|if|tu|oo)?|eenyu|akkam(?:itti)?|eessa(?:tti)?|yoom|hojii|tajaajil(?:a|i|li)|barnoot(?:a|aaf)|barachuu|barataa|leenjii|naaf|qunnamtii|bilbila|dandeettii|teknooloojii|kaayyoo|bakka|gatii|dhaabbata|hojjetaa|yunivarsiitii|umuri(?:in)?|maqaan)\b/i.test(message);
+    const language = explicitLanguage === "english"
+        ? "en"
+        : explicitLanguage === "amharic"
+            ? "am"
+            : explicitLanguage === "afaan oromoo" || explicitLanguage === "oromo"
+                ? "om"
+                : /[\u1200-\u137f]/u.test(message)
+                    ? "am"
+                    : isAfaanOromoo
+                        ? "om"
+                        : "en";
 
-    if (/\b(omnidevelop|upcoming company|e-learning|online learning platform|online platform)\b/.test(question) || containsAny(["መጪ ኩባንያ", "ኩባንያ", "የመማሪያ መድረክ", "dhaabbata", "startup"])) {
-        intent = "company";
-    } else if (/\b(taskly|to-do-app|to-do app|todo app|todo|to-do|to do)\b/.test(question)) {
-        intent = "taskly";
-    } else if (/\b(car ecommerce|car e-commerce|car website)\b/.test(question)) {
-        intent = "car";
-    } else if (/\b(coffee ecommerce|coffee e-commerce|coffee website)\b/.test(question)) {
-        intent = "coffee";
-    } else if (/\b(jju campus connect|campus connect|campus marketplace|modern campus marketplace)\b/.test(question)) {
-        intent = "campus";
-    } else if (/\b(orootech|afaan oromoo content|tiktok|telegram|short-form content)\b/.test(question) || containsAny(["qabiyyee", "ይዘት", "ቲክቶክ", "ቴሌግራም"])) {
-        intent = "content";
-    } else if (/\b(course|courses|teach|teaching|class|classes|training|learn|learning|enroll)\b/.test(question) || containsAny(["barnoota", "barachuu", "leenjii", "ኮርስ", "ትምህርት", "ስልጠና", "መማር"])) {
-        intent = "courses";
-    } else if (/\b(github (profile|link|url|account)|github profile|github link)\b/.test(question) || containsAny(["የጊትሀብ አድራሻ"])) {
-        intent = "contact";
-    } else if (/\b(skill|skills|tech stack|technology stack|technologies|tools|programming languages?|express|socket\.io|web3forms|chapa|git)\b|c\+\+/.test(question) || containsAny(["dandeettii", "teknooloojii", "ክህሎት", "ቴክኖሎጂ"])) {
-        intent = "skills";
-    } else if (/\b(hire|hiring|freelance|client|clients|contact|email|phone|github)\b/.test(question) || containsAny(["qunnamtii", "bilbila", "ኢሜይል", "ስልክ", "አድራሻ", "ቅጥር"])) {
-        intent = "contact";
-    } else if (/\b(future goal|career goal|future|goals|cloud security|cybersecurity|cyber security)\b/.test(question) || containsAny(["kaayyoo", "gara fuulduraa", "የወደፊት", "ግብ"])) {
-        intent = "goals";
-    } else if (/\b(project|projects|portfolio)\b/.test(question) || containsAny(["pirojektii", "ፕሮጀክት"])) {
-        intent = "projects";
-    } else if (/\b(service|services|offer|offers|web development|react app|artificial intelligence|ui\/ux|digital marketing|video editing|content creation|computer skills|english training)\b/.test(question) || containsAny(["tajaajila", "tajaajilli", "አገልግሎት"])) {
-        intent = "services";
-    } else if (/\b(who is nuur|who is nuruu|who is mohammednur|profile|background|education|student|study|studies|jigjiga|babile|mabratelli|australia|egypt|origin|remote|international|where is nuur)\b/.test(question) || containsAny(["eenyu", "eessa", "bakka", "ማን", "ጂጂጋ", "ባቢሌ", "የት"])) {
-        intent = "profile";
-    } else if (/^(hi|hello|hey|good morning|good afternoon)\b/.test(question.trim()) || containsAny(["ሰላም", "akkam"])) {
-        intent = "greeting";
+    const topicMatchers = [
+        ["profile", /\b(who\s+are\s+you|who\s+(?:is|are)\s+(?:nuur|nuruu|mohammednur)|about\s+(?:yourself|you|nuur)|what\s+does\s+(?:nuur|he)\s+do|profile|background|biography|developer|software engineer|full[- ]stack|age|20 years? old|gpa|remedial|freshman|natural science|education|student|study|studies|jigjiga|babile|mabratelli|australia|egypt|origin|remote|international|where\s+(?:is|are)\s+(?:nuur|you))\b|(?:\b(?:eenyu|eessa|bakka|umuri(?:in)?|barataa|yunivarsiitii)\b|ማን|ጂጂጋ|ባቢሌ|የት|ዕድሜ)/i],
+        ["skills", /\b(skill|skills|tech stack|technology stack|technologies|tools|programming languages?|html|css|javascript|react|python|node\.js|express|socket\.io|web3forms|chapa|git)\b|c\+\+|dandeettii|teknooloojii|ክህሎቶች|ክህሎት|ቴክኖሎጂ/i],
+        ["services", /\b(service|services|offer|offers|hire|hiring|full[- ]stack|web development|react app|ai with python|artificial intelligence|ui\/ux|digital marketing|video editing|content creation|computer skills|english training|what\s+does\s+(?:nuur|he)\s+do)\b|tajaajil(?:a|i|li)|አገልግሎቶች|አገልግሎት/i],
+        ["courses", /\b(course|courses|teach|teaching|class|classes|training|learn|learning|enroll|enrollment)\b|barnoot(?:a|aa)|barachuu|leenjii|ኮርሶች|ኮርስ|ትምህርቶች|ትምህርት|ስልጠና|መማር/i],
+        ["company", /\b(omnidevelop|upcoming company|e-learning|ed-tech|educational technology|online learning platform|online platform|startup)\b|መጪ ኩባንያ|ኩባንያ|የመማሪያ መድረክ|dhaabbata|startup/i],
+        ["content", /\b(orootech|afaan oromoo content|tiktok|telegram|short-form content|coding videos?|tech videos?)\b|qabiyyee|ይዘት|ቲክቶክ|ቴሌግራም/i],
+        ["goals", /\b(future goal|career goal|future|goals|cloud security|cybersecurity|cyber security)\b|kaayyoo|gara fuulduraa|የወደፊት|ግብ/i],
+        ["taskly", /\b(taskly|to-do-app|to-do app|todo app|todo|to-do|to do)\b/i],
+        ["car", /\b(car ecommerce|car e-commerce|car website)\b/i],
+        ["coffee", /\b(coffee ecommerce|coffee e-commerce|coffee website)\b/i],
+        ["campus", /\b(jju campus connect|campus connect|campus marketplace|modern campus marketplace)\b/i],
+        ["projects", /\b(project|projects|portfolio)\b|pirojektii|ፕሮጀክቶች|ፕሮጀክት/i],
+        ["contact", /\b(hire|hiring|freelance|client|clients|contact|email|phone|github|quote|pricing)\b|qunnamtii|bilbila|ኢሜይል|ስልክ|አድራሻ|ቅጥር/i]
+    ];
+    const intents = topicMatchers
+        .filter(([, pattern]) => pattern.test(question))
+        .map(([intent]) => intent);
+
+    if (intents.includes("company") && intents.includes("courses")) {
+        intents.splice(intents.indexOf("courses"), 1);
+    }
+
+    if (
+        intents.some((intent) => ["taskly", "car", "coffee", "campus"].includes(intent)) &&
+        intents.includes("projects")
+    ) {
+        intents.splice(intents.indexOf("projects"), 1);
+    }
+
+    if (!intents.length && (/^(hi|hello|hey|good morning|good afternoon)\b/.test(question.trim()) || /ሰላም|akkam/i.test(question))) {
+        intents.push("greeting");
+    }
+
+    if (!intents.length) {
+        intents.push("default");
     }
 
     const answers = {
         en: {
-            profile: "Mohammednur Hassen, also known as Nuur or Nuruu, is a Software Engineering student at Jigjiga University, a Full-Stack & AI Developer, and a freelance remote developer. He is originally from Mabratelli, Babile, Ethiopia, and is currently based in Jigjiga. He works with international clients, including clients in Australia and Egypt.",
+            profile: "Mohammednur Hassen, also known as Nuur or Nuruu, is a 20-year-old Software Engineering undergraduate at Jigjiga University, a Full-Stack & AI Developer, and a freelance remote developer. He completed remedial and Freshman Natural Science with a 3.00 GPA. He is also the founder of the upcoming OmniDevelop platform. He is originally from the Mabratelli neighborhood in Babile, Ethiopia, and is currently based in Jigjiga. He works with international clients, including clients in Australia and Egypt.",
             skills: "Nuur’s skills and tools include HTML, CSS, JavaScript, React, Node.js with Express and Socket.io, Python, C++, Git, GitHub, Web3Forms, and Chapa payment gateway integration.",
             services: "Nuur offers Full-Stack Web Development, React App Development, Artificial Intelligence with Python, UI/UX Design, Digital Marketing, Content Creation, Video Editing, Basic Computer Skills, and English training. Email nuurh4000@gmail.com for a custom quote.",
             courses: "OmniDevelop is planned to offer training in Full-Stack Web Development, React App Development, Artificial Intelligence with Python, Digital Marketing, Content Creation, Video Editing, Basic Computer Skills, and English. Course schedules, fees, and enrollment details are not confirmed; email nuurh4000@gmail.com or use the Contact form for updates.",
-            company: "OmniDevelop is Nuur’s upcoming educational technology startup and online e-learning platform. Its planned training areas include Full-Stack Web Development, React, AI with Python, Digital Marketing, Content Creation, Video Editing, Basic Computer Skills, and English. It is not announced as open, and no launch date, fees, or schedule are confirmed. Contact nuurh4000@gmail.com for updates.",
+            company: "Nuur is the founder of OmniDevelop, an upcoming educational technology startup and online e-learning platform. Its planned training areas include Full-Stack Web Development, React, AI with Python, Digital Marketing, Content Creation, Video Editing, Basic Computer Skills, and English. It is not announced as open, and no launch date, fees, or schedule are confirmed. Contact nuurh4000@gmail.com or use the Contact form for updates.",
             content: "Nuur creates short-form educational coding, AI, and technology content in Afaan Oromoo for TikTok and Telegram under Orootech / OmniDevelop.",
             goals: "Nuur’s future career goal is to work in cloud security or cybersecurity engineering while growing OmniDevelop.",
             taskly: "Taskly / TO-DO-APP is Nuur’s task-list project. Live demo: https://nuurh4000-netizen.github.io/TO-DO-APP/ ; code: https://github.com/nuurh4000-netizen/TO-DO-APP.",
@@ -289,11 +296,11 @@ function getLocalChatAnswer(message) {
             default: "I can help with Nuur’s profile, technology stack, services, courses, projects, contact details, Orootech, and OmniDevelop. For unconfirmed details or custom quotes, email nuurh4000@gmail.com or use the Contact form."
         },
         om: {
-            profile: "Mohammednur Hassen, Nuur ykn Nuruu jedhamuunis beekama; barataa Injinariingii Sooftiweerii Yunivarsiitii Jigjigaati, Full-Stack & AI Developer fi developer freelance kan fageenya irraa hojjetu dha. Dhalootaan naannoo Mabratelli, Babile, Itoophiyaa irraa; amma Jigjiga keessa jira. Australia fi Egypt dabalatee maamiltoota idil-addunyaa waliin hojjetaa jira.",
+            profile: "Mohammednur Hassen, Nuur ykn Nuruu jedhamuunis beekama; umuriin isaa waggaa 20 dha. Barataa undergraduate Injinariingii Sooftiweerii Yunivarsiitii Jigjigaati, Full-Stack & AI Developer fi developer freelance kan fageenya irraa hojjetu dha. Barnoota remedial fi Freshman Natural Science GPA 3.00'n xumure. Akkasumas hundeessaa platform OmniDevelop yeroo dhiyootti dhufuuti. Dhalootaan naannoo Mabratelli, Babile, Itoophiyaa irraa; amma Jigjiga keessa jira. Australia fi Egypt dabalatee maamiltoota idil-addunyaa waliin hojjetaa jira.",
             skills: "Dandeettii fi meeshaaleen Nuur: HTML, CSS, JavaScript, React, Node.js (Express fi Socket.io), Python, C++, Git, GitHub, Web3Forms, fi walitti hidhamiinsa kaffaltii Chapa.",
             services: "Nuur tajaajila Full-Stack Web Development, React App Development, Artificial Intelligence with Python, UI/UX Design, Digital Marketing, Content Creation, Video Editing, Basic Computer Skills, fi leenjii English ni kenna. Gatii hojii addaa gaafachuuf nuurh4000@gmail.com irratti barreessi.",
             courses: "OmniDevelop keessatti barnoonni Full-Stack Web Development, React App Development, Artificial Intelligence with Python, Digital Marketing, Content Creation, Video Editing, Basic Computer Skills, fi English ni karoorfamu. Sagantaan, kaffaltiin, fi galmeen barattootaa hin mirkanoofne; odeeffannoo haaraa argachuuf nuurh4000@gmail.com irratti barreessi ykn Contact form fayyadami.",
-            company: "OmniDevelop startup teknooloojii barnootaa fi platform e-learning Nuur yeroo dhiyootti jalqabuuf karoorfame dha. Barnoonni karoorfaman Full-Stack Web Development, React, AI with Python, Digital Marketing, Content Creation, Video Editing, Basic Computer Skills, fi English dabalatu. Amma banaa miti; guyyaan jalqabaa, kaffaltiin fi sagantaan hin mirkanoofne. Odeeffannoo haaraaf nuurh4000@gmail.com qunnami.",
+            company: "Nuur hundeessaa OmniDevelop ti; dhaabbatni teknooloojii barnootaa fi platform e-learning kun yeroo dhiyootti jalqabuuf karoorfame dha. Barnoonni karoorfaman Full-Stack Web Development, React, AI with Python, Digital Marketing, Content Creation, Video Editing, Basic Computer Skills, fi English dabalatu. Amma banaa miti; guyyaan jalqabaa, kaffaltiin fi sagantaan hin mirkanoofne. Odeeffannoo haaraaf nuurh4000@gmail.com irratti barreessi ykn Contact form fayyadami.",
             content: "Nuur qabiyyee barnootaa gabaabaa waa’ee coding, AI fi teknooloojii Afaan Oromootiin TikTok fi Telegram irratti Orootech / OmniDevelop jalatti uuma.",
             goals: "Kaayyoon hojii gara fuulduraa Nuur cloud security ykn cybersecurity engineering irratti hojjechuu fi OmniDevelop guddisuu dha.",
             taskly: "Taskly / TO-DO-APP pirojektii hojii tarreessuu Nuur ti. Live demo: https://nuurh4000-netizen.github.io/TO-DO-APP/ ; code: https://github.com/nuurh4000-netizen/TO-DO-APP.",
@@ -306,11 +313,11 @@ function getLocalChatAnswer(message) {
             default: "Waa’ee Nuur, dandeettii, tajaajila, barnoota, pirojektoota, Orootech fi OmniDevelop si gargaaruu nan danda’a. Odeeffannoo hin mirkanoofne ykn gatii hojii addaa gaafachuuf nuurh4000@gmail.com irratti barreessi ykn Contact form fayyadami."
         },
         am: {
-            profile: "ሞሐመድኑር ሀሰን (ኑር ወይም ኑሩ) በጂጂጋ ዩኒቨርሲቲ የሶፍትዌር ኢንጂነሪንግ ተማሪ፣ Full-Stack & AI Developer እና የርቀት ፍሪላንስ ገንቢ ነው። መነሻው በኢትዮጵያ ባቢሌ የማብራተሊ ሰፈር ሲሆን አሁን ጂጂጋ ይኖራል። ከአውስትራሊያና ከግብፅ ደንበኞችን ጨምሮ ከዓለም አቀፍ ደንበኞች ጋር ይሰራል።",
+            profile: "ሞሐመድኑር ሀሰን (ኑር ወይም ኑሩ) የ20 ዓመት ወጣት፣ በጂጂጋ ዩኒቨርሲቲ የሶፍትዌር ኢንጂነሪንግ ተማሪ፣ Full-Stack & AI Developer እና የርቀት ፍሪላንስ ገንቢ ነው። Remedial እና Freshman Natural Science በ3.00 GPA አጠናቋል። የመጪው OmniDevelop መድረክ መስራችም ነው። መነሻው በኢትዮጵያ ባቢሌ የማብራተሊ ሰፈር ሲሆን አሁን ጂጂጋ ይኖራል። ከአውስትራሊያና ከግብፅ ደንበኞችን ጨምሮ ከዓለም አቀፍ ደንበኞች ጋር ይሰራል።",
             skills: "የኑር ክህሎቶችና ቴክኖሎጂዎች HTML፣ CSS፣ JavaScript፣ React፣ Node.js (Express እና Socket.io)፣ Python፣ C++፣ Git፣ GitHub፣ Web3Forms እና የChapa ክፍያ ማገናኛን ያካትታሉ።",
             services: "ኑር Full-Stack Web Development፣ React App Development፣ Artificial Intelligence with Python፣ UI/UX Design፣ Digital Marketing፣ Content Creation፣ Video Editing፣ Basic Computer Skills እና English ስልጠና ይሰጣል። የግል የዋጋ ጥያቄ ለማቅረብ nuurh4000@gmail.com ይጻፉ።",
             courses: "OmniDevelop በFull-Stack Web Development፣ React App Development፣ Artificial Intelligence with Python፣ Digital Marketing፣ Content Creation፣ Video Editing፣ Basic Computer Skills እና English ስልጠናዎችን ለማቅረብ እያቀደ ነው። የኮርስ መርሃ ግብር፣ ክፍያ እና ምዝገባ ገና አልተረጋገጡም፤ ለዝማኔ nuurh4000@gmail.com ይጻፉ ወይም Contact form ይጠቀሙ።",
-            company: "OmniDevelop የኑር መጪ የትምህርት ቴክኖሎጂ ጀማሪ ድርጅት እና የኢ-ለርኒንግ መድረክ ነው። በFull-Stack Web Development፣ React፣ AI with Python፣ Digital Marketing፣ Content Creation፣ Video Editing፣ Basic Computer Skills እና English ስልጠና ለመስጠት ታቅዷል። ገና አልተከፈተም፤ የመክፈቻ ቀን፣ ክፍያ ወይም የኮርስ መርሃ ግብር አልተረጋገጠም። ለዝማኔ nuurh4000@gmail.com ይጻፉ።",
+            company: "ኑር የOmniDevelop መስራች ነው፤ OmniDevelop መጪ የትምህርት ቴክኖሎጂ ጀማሪ ድርጅት እና የኢ-ለርኒንግ መድረክ ነው። በFull-Stack Web Development፣ React፣ AI with Python፣ Digital Marketing፣ Content Creation፣ Video Editing፣ Basic Computer Skills እና English ስልጠና ለመስጠት ታቅዷል። ገና አልተከፈተም፤ የመክፈቻ ቀን፣ ክፍያ ወይም የኮርስ መርሃ ግብር አልተረጋገጠም። ለዝማኔ nuurh4000@gmail.com ይጻፉ ወይም Contact form ይጠቀሙ።",
             content: "ኑር በOrootech / OmniDevelop ስም ስለ coding፣ AI እና ቴክኖሎጂ በአፋን ኦሮሞ አጭር የትምህርት ይዘቶችን በTikTok እና Telegram ያዘጋጃል።",
             goals: "የኑር የወደፊት የሙያ ግብ በCloud Security ወይም Cybersecurity Engineering መስራት እና OmniDevelopን ማሳደግ ነው።",
             taskly: "Taskly / TO-DO-APP የኑር የተግባር ዝርዝር ፕሮጀክት ነው። Live demo: https://nuurh4000-netizen.github.io/TO-DO-APP/ ; code: https://github.com/nuurh4000-netizen/TO-DO-APP.",
@@ -324,7 +331,7 @@ function getLocalChatAnswer(message) {
         }
     };
 
-    return answers[language][intent];
+    return intents.map((intent) => answers[language][intent]).join("\n\n");
 }
 
 class ChatRequestError extends Error {
@@ -352,9 +359,7 @@ class ChatConnectionError extends Error {
 
 async function requestAIReply(message, history) {
     if (!API_BASE_URL) {
-        throw new Error(
-            "No deployed backend URL is configured. Set DEPLOYED_API_BASE_URL or window.NUUR_CHAT_API_BASE_URL."
-        );
+        return { reply: getLocalChatAnswer(message), mode: "local" };
     }
 
     const controller = new AbortController();
@@ -478,7 +483,9 @@ if (
             appendChatMessage("assistant", result.reply, "NUUR AI");
             aiChatHistory.push({ role: "assistant", text: result.reply });
             if (aiChatNote) {
-                aiChatNote.textContent = "AI answers are grounded in the portfolio information.";
+                aiChatNote.textContent = result.mode === "local"
+                    ? "Answered using Nuur’s local portfolio knowledge."
+                    : "AI answers are grounded in the portfolio information.";
             }
         } catch (error) {
             thinkingMessage.remove();

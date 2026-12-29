@@ -498,8 +498,8 @@ body.theme-light .hero-pill {
 }
 
 .location-note {
-    top: 12%;
-    left: -48px;
+    top: -54px;
+    left: 8px;
     padding: 11px 15px;
     border-radius: 12px;
     font-size: 10px;
@@ -513,8 +513,8 @@ body.theme-light .hero-pill {
 }
 
 .code-note {
-    bottom: 14%;
-    left: -65px;
+    bottom: -108px;
+    left: 8px;
     padding: 13px 17px;
     border-radius: 13px;
     font-family: "DM Mono", monospace;
@@ -531,8 +531,8 @@ body.theme-light .hero-pill {
 }
 
 .stack-note {
-    right: -37px;
-    bottom: 25%;
+    right: 8px;
+    bottom: -53px;
     padding: 12px 15px;
     border-radius: 999px;
     font-size: 9px;
@@ -563,6 +563,16 @@ body.theme-light .hero-pill {
     background: rgba(11, 17, 34, 0.4);
 }
 
+body.theme-light .marquee {
+    border-color: rgba(15, 23, 42, 0.12);
+    background: rgba(255, 255, 255, 0.62);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.85),
+        inset 0 -1px 0 rgba(15, 23, 42, 0.04);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+}
+
 .marquee-track {
     display: flex;
     width: max-content;
@@ -590,10 +600,19 @@ body.theme-light .hero-pill {
     text-transform: uppercase;
 }
 
+body.theme-light .marquee-group span {
+    color: #334155;
+    letter-spacing: 0.1em;
+}
+
 .marquee-group i {
     color: var(--cyan);
     font-size: 10px;
     font-style: normal;
+}
+
+body.theme-light .marquee-group i {
+    color: #0e7490;
 }
 
 @keyframes marquee-scroll {
@@ -747,6 +766,10 @@ body.theme-light .hero-pill {
     color: var(--cyan);
     font-size: 10px;
     font-weight: 700;
+}
+
+body.theme-light .service-card > a {
+    color: #075985;
 }
 
 .service-card > a span,
@@ -931,7 +954,7 @@ body.theme-light .hero-pill {
 
 .card-container {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: 1fr;
     gap: 20px;
 }
@@ -1051,6 +1074,16 @@ body.theme-light .hero-pill {
     font-size: 8px;
 }
 
+body.theme-light .project-category {
+    color: #075985;
+}
+
+body.theme-light .tech-tags span {
+    border-color: rgba(15, 23, 42, 0.16);
+    background: rgba(226, 232, 240, 0.55);
+    color: #334155;
+}
+
 .project-actions {
     display: flex;
     min-height: 34px;
@@ -1063,6 +1096,10 @@ body.theme-light .hero-pill {
 .preview-only {
     color: var(--subtle);
     font-size: 9px;
+}
+
+body.theme-light .preview-only {
+    color: #475569;
 }
 
 .project-link,
@@ -1083,6 +1120,11 @@ body.theme-light .hero-pill {
 .project-link:hover,
 .code-link:hover {
     color: var(--cyan);
+}
+
+body.theme-light .project-link,
+body.theme-light .project-link:hover {
+    color: #075985;
 }
 
 .project-link span {
@@ -1183,9 +1225,19 @@ body.theme-light .hero-pill {
 
 .theme-light .contact-form input:not([type="hidden"]),
 .theme-light .contact-form textarea {
-    border-color: rgba(15, 23, 42, 0.14);
+    border-color: rgba(15, 23, 42, 0.22);
     background: rgba(255, 255, 255, 0.85);
     color: #0f172a;
+}
+
+body.theme-light .contact-form input::placeholder,
+body.theme-light .contact-form textarea::placeholder {
+    color: #475569;
+    opacity: 1;
+}
+
+body.theme-light .contact-content > .eyebrow {
+    color: #075985;
 }
 
 .contact-form input:not([type="hidden"]) {
@@ -1326,6 +1378,20 @@ body.theme-light .hero-pill {
     color: var(--cyan);
 }
 
+body.theme-light .footer-bottom {
+    color: #475569;
+}
+
+body.theme-light .footer-bottom a,
+body.theme-light .social-media a {
+    color: #334155;
+}
+
+body.theme-light .footer-bottom a:hover,
+body.theme-light .social-media a:hover {
+    color: #075985;
+}
+
 @media (max-width: 1050px) {
     .hero {
         grid-template-columns: minmax(0, 1fr) minmax(310px, 0.8fr);
@@ -1346,15 +1412,15 @@ body.theme-light .hero-pill {
     }
 
     .location-note {
-        left: -22px;
+        left: 8px;
     }
 
     .code-note {
-        left: -28px;
+        left: 8px;
     }
 
     .stack-note {
-        right: -22px;
+        right: 8px;
     }
 
     .contact-section {
@@ -1443,6 +1509,10 @@ body.theme-light .hero-pill {
         padding-block: 86px 80px;
     }
 
+    .floating-note {
+        display: none;
+    }
+
     .hero-copy {
         max-width: 700px;
         grid-row: 2;
@@ -1480,6 +1550,16 @@ body.theme-light .hero-pill {
 
     .contact-section {
         align-items: start;
+    }
+}
+
+@media (min-width: 901px) and (max-height: 780px) {
+    .hero {
+        padding-block: clamp(36px, 6vh, 54px) clamp(54px, 8vh, 68px);
+    }
+
+    .hero h1 {
+        margin-top: clamp(18px, 3vh, 24px);
     }
 }
 
@@ -1532,15 +1612,6 @@ body.theme-light .hero-pill {
     .portrait-frame {
         height: min(78vh, 360px);
         min-height: 250px;
-    }
-
-    .location-note,
-    .code-note {
-        left: 10px;
-    }
-
-    .stack-note {
-        right: 10px;
     }
 }
 
