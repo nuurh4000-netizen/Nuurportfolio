@@ -768,7 +768,7 @@ body.theme-light .hero-pill {
 
 .about-image {
     position: relative;
-    width: min(100%, clamp(160px, 20vw, 220px));
+    width: min(100%, clamp(240px, 42vw, 360px));
     aspect-ratio: 1 / 1;
     justify-self: center;
     overflow: hidden;
